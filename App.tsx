@@ -1,67 +1,16 @@
 import { StyleSheet, Text, View, TextInput, Button, FlatList } from 'react-native';
-import { useState, useEffect } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import TodoItem from "./TodoItem";
-
-type Todo = {
-  id: string;
-  text: string;
-  done: boolean;
-};
+import { useState } from "react";
+import { useTodos } from "./hooks/useTodos";
+import TodoItem from "./components/TodoItem";
 
 export default function App() {
   const [task, setTask] = useState("");
-  const [todos, setTodos] = useState<Todo[]>([]);
+  const { todos, addTask, toggleDone } = useTodos();
 
-  const addTask = () => {
-    if (task.trim() === "") {
-      return;
-    }
-
-    const newTodo: Todo = {
-      id: Date.now().toString(),
-      text: task,
-      done: false,
-    };
-
-    setTodos([...todos, newTodo]);
+  const handleAdd = () => {
+    addTask(task);
     setTask("");
   };
-
-  const toggleDone = (id: string) => {
-    setTodos(
-      todos.map((todo) =>
-        todo.id === id ? { ...todo, done: !todo.done } : todo
-      )
-    );
-  };
-
-  useEffect(() => {
-    const loadTodos = async () => {
-      try {
-        const storedTodos = await AsyncStorage.getItem("todos");
-        if (storedTodos) {
-          setTodos(JSON.parse(storedTodos));
-        }
-      } catch (error) {
-        console.log("Failed to load todos");
-      }
-    };
-
-    loadTodos();
-  }, []);
-
-  useEffect(() => {
-    const saveTodos = async () => {
-      try {
-        await AsyncStorage.setItem("todos", JSON.stringify(todos));
-      } catch (error) {
-        console.log("Failed to save todos");
-      }
-    };
-
-    saveTodos();
-  }, [todos]);
 
   return (
     <View style={styles.container}>
@@ -74,7 +23,7 @@ export default function App() {
           value={task}
           onChangeText={setTask}
         />
-        <Button title="Save" onPress={addTask} />
+        <Button title="Save" onPress={handleAdd} />
       </View>
 
       <FlatList
@@ -82,10 +31,10 @@ export default function App() {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <TodoItem
-           text={item.text}
-           done={item.done}
-           onPress={() => toggleDone(item.id)}
-         />
+            text={item.text}
+            done={item.done}
+            onPress={() => toggleDone(item.id)}
+          />
         )}
       />
     </View>
